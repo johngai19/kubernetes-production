@@ -1,0 +1,12 @@
+# Production environment overrides.
+replicaCount: 3
+image:
+  tag: "1.0.0"
+config:
+  logLevel: warn
+  httpTimeoutSeconds: 10
+  maxConnections: 50
+postgresql:
+  storageSize: 20Gi
+redis:
+  storageSize: 5Gi
