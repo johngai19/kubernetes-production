@@ -1,0 +1,32 @@
+# taskboard API 的 VerticalPodAutoscaler 清单。
+# 更新模式为 Off：只输出推荐值，不自动改动 Pod，避免与 HPA 争夺 CPU requests。
+# 采纳方法：kubectl describe vpa taskboard-api -n taskboard 查看推荐值，
+# 推荐值连续一周变化幅度小于 10% 时，人工把目标值写进 Deployment 的 resources 字段后重新发布。
+# 应用方式：kubectl apply -f vpa-taskboard.yaml（需先安装 VPA 的三个组件）
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata:
+  name: taskboard-api
+  namespace: taskboard
+  labels:
+    app: taskboard-api
+spec:
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: taskboard-api
+  updatePolicy:
+    # Off 模式：只推荐，不重建 Pod。
+    updateMode: "Off"
+  resourcePolicy:
+    containerPolicies:
+      - containerName: api
+        # 推荐值下限，防止异常低谷把 requests 压得过低。
+        minAllowed:
+          cpu: 250m
+          memory: 256Mi
+        # 推荐值上限，防止异常峰值把 requests 抬到离谱高度。
+        maxAllowed:
+          cpu: 2000m
+          memory: 2Gi
+        controlledValues: RequestsAndLimits
