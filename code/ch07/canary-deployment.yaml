@@ -1,0 +1,66 @@
+# Canary Deployment for the API service.
+# One canary replica against three stable replicas: the canary takes
+# roughly one quarter of the traffic. The Service selector matches
+# both Deployments because it only selects on app: taskboard-api.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard-api-canary
+  namespace: taskboard
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  progressDeadlineSeconds: 600
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: taskboard-api
+  template:
+    metadata:
+      labels:
+        app: taskboard-api
+        track: canary
+    spec:
+      containers:
+        - name: api
+          image: taskboard-api:1.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: taskboard-config
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pg-credentials
+                  key: password
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-credentials
+                  key: password
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
