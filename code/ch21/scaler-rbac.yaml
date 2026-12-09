@@ -1,0 +1,32 @@
+# 定时扩缩容 CronJob 专用的 ServiceAccount 与 Role。
+# 权限最小化：只有 autoscaling 资源上的 patch 动作，没有 Deployment 改动权限，没有 Secret 读取权限。
+# 应用方式：kubectl apply -f scaler-rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: taskboard-scaler
+  namespace: taskboard
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: taskboard-scaler
+  namespace: taskboard
+rules:
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: taskboard-scaler
+  namespace: taskboard
+subjects:
+  - kind: ServiceAccount
+    name: taskboard-scaler
+    namespace: taskboard
+roleRef:
+  kind: Role
+  name: taskboard-scaler
+  apiGroup: rbac.authorization.k8s.io
