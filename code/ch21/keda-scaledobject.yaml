@@ -1,0 +1,21 @@
+# KEDA ScaledObject：taskboard 批量导入消费者的事件驱动扩缩容。
+# 触发器是 PostgreSQL 里待处理任务数，空闲时副本数缩到 0，HPA 的 minReplicas 做不到这一点。
+# 应用方式：kubectl apply -f keda-scaledobject.yaml（需先安装 KEDA）
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: taskboard-importer
+  namespace: taskboard
+spec:
+  scaleTargetRef:
+    name: taskboard-importer
+  # 空闲时缩到 0，白天有任务时扩起来。
+  minReplicaCount: 0
+  maxReplicaCount: 10
+  triggers:
+    - type: postgresql
+      metadata:
+        # 待处理任务数超过 10 就扩容，查询里的占位符按实际库表填写。
+        query: "SELECT COUNT(*) FROM import_jobs WHERE status = 'pending'"
+        targetQueryValue: "10"
+        connectionFromEnv: TASKBOARD_DB_CONN
