@@ -1,0 +1,53 @@
+# taskboard API 的 HorizontalPodAutoscaler 清单。
+# 分工说明：CPU 利用率驱动 HPA，内存由 VPA 以 Off 模式给推荐值，两者不争夺同一资源。
+# 应用方式：kubectl apply -f hpa-taskboard.yaml
+# 查看状态：kubectl get hpa taskboard-api -n taskboard
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: taskboard-api
+  namespace: taskboard
+  labels:
+    app: taskboard-api
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: taskboard-api
+  # 平时保持 3 个副本，分布在不同节点上，单个节点故障时服务不中断。
+  minReplicas: 3
+  # 上限 20 个副本，按单副本吞吐量与峰值流量测算得出，见第 21 章容量规划一节。
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          # 目标 CPU 利用率 70%，requests 是计算的分母，见 Deployment 的 resources 字段。
+          averageUtilization: 70
+  behavior:
+    scaleUp:
+      # 扩容稳定窗口 60 秒，覆盖 Pod 约 30 秒的预热时间，避免预热期高 CPU 误触发。
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 4
+          periodSeconds: 60
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+      # 两条策略取较大值，允许扩容时翻倍，但单次不超过 4 个副本与翻倍中的较大者。
+      selectPolicy: Max
+    scaleDown:
+      # 缩容稳定窗口 300 秒，流量短暂回落不触发缩容。
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+        - type: Percent
+          value: 10
+          periodSeconds: 60
+      # 两条策略取较小值，缩容比扩容保守。
+      selectPolicy: Min
