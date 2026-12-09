@@ -1,0 +1,24 @@
+# taskboard TLS 证书清单（cert-manager 1.21.3）
+# 用途：向 Let's Encrypt 正式服务器申请覆盖两个域名的证书，写入同名 Secret，
+#       到期前 30 天自动续期，Ingress 控制器监听 Secret 变化后重新加载。
+# 前置：ClusterIssuer letsencrypt-prod 已创建，域名已解析到 Ingress 控制器。
+# 提交：kubectl apply -f certificate.yaml
+# 查看：kubectl get certificate -n taskboard
+#       kubectl describe certificate taskboard-tls -n taskboard
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: taskboard-tls
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: tls
+spec:
+  # 证书写入的 Secret 名字，与 Ingress 的 tls.secretName 一致。
+  secretName: taskboard-tls
+  dnsNames:
+    - taskboard.example.com
+    - api.example.com
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
