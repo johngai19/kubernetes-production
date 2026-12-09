@@ -1,0 +1,41 @@
+# Default values for the taskboard chart.
+replicaCount: 3
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: taskboard-api
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+frontend:
+  repository: taskboard-frontend
+  tag: "1.0.0"
+
+service:
+  type: ClusterIP
+  port: 8080
+  frontendPort: 3000
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+config:
+  logLevel: info
+  httpTimeoutSeconds: 30
+  maxConnections: 20
+
+postgresql:
+  enabled: true
+  storageSize: 20Gi
+  storageClass: fast-ssd
+
+redis:
+  enabled: true
+  storageSize: 5Gi
+  storageClass: fast-ssd
