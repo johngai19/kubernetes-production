@@ -1,0 +1,11 @@
+# taskboard 基础清单（Kustomize 5.8.3，kubectl 1.37 内嵌 5.8.1）
+# 用途：三个环境共用的基础资源，环境差异由 overlays 目录的覆盖文件表达。
+# 本文件由 Argo CD 内置 Kustomize 构建，不直接提交到集群。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+  - configmap.yaml
+commonLabels:
+  app: taskboard
