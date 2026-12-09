@@ -1,0 +1,25 @@
+# API server 审计策略
+# 使用方式：API server 启动参数 --audit-policy-file 指向本文件。
+# Secret 只记录元数据，避免密码进入审计日志。
+apiVersion: audit.k8s.io/v1
+kind: Policy
+rules:
+  # 排除垃圾回收控制器的高频读取请求。
+  - level: None
+    users: ["system:serviceaccount:kube-system:generic-garbage-collector"]
+    verbs: ["get", "list", "watch"]
+  # Secret 的请求只记录元数据。
+  - level: Metadata
+    resources:
+      - group: ""
+        resources: ["secrets"]
+  # RBAC 对象的写操作记录请求体与响应体。
+  - level: RequestResponse
+    verbs: ["create", "update", "patch", "delete"]
+    resources:
+      - group: "rbac.authorization.k8s.io"
+        resources: ["roles", "rolebindings", "clusterroles", "clusterrolebindings"]
+  # 其他请求只记录元数据，排除请求接收阶段。
+  - level: Metadata
+    omitStages:
+      - RequestReceived
