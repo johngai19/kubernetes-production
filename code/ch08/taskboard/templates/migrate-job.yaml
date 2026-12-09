@@ -1,0 +1,17 @@
+# Database migration hook: runs before install and before upgrade.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "taskboard.fullname" . }}-migrate
+  annotations:
+    "helm.sh/hook": pre-upgrade,pre-install
+    "helm.sh/hook-weight": "1"
+    "helm.sh/hook-delete-policy": hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["./migrate", "up"]
