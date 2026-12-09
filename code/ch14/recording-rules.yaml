@@ -1,0 +1,58 @@
+# taskboard RED 预计算规则
+# 部署：kubectl apply -f recording-rules.yaml
+# 配套章节：第 14 章 指标与仪表盘
+# 命名按 服务:指标_窗口 的格式，冒号前是服务名，冒号后是指标名与窗口。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: taskboard-red
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: taskboard-red
+      interval: 1m
+      rules:
+        - record: taskboard:http_requests_rate_5m
+          expr: |
+            sum by (path) (
+              rate(taskboard_http_requests_total{namespace="taskboard"}[5m])
+            )
+        - record: taskboard:http_error_ratio_5m
+          expr: |
+            sum by (path) (
+              rate(taskboard_http_requests_total{namespace="taskboard", status=~"5.."}[5m])
+            )
+            /
+            sum by (path) (
+              rate(taskboard_http_requests_total{namespace="taskboard"}[5m])
+            )
+        - record: taskboard:http_duration_p95_5m
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le, path) (
+                rate(taskboard_http_request_duration_seconds_bucket{namespace="taskboard"}[5m])
+              )
+            )
+        - record: taskboard:http_duration_p99_5m
+          expr: |
+            histogram_quantile(0.99,
+              sum by (le, path) (
+                rate(taskboard_http_request_duration_seconds_bucket{namespace="taskboard"}[5m])
+              )
+            )
+        - record: taskboard:container_cpu_usage_5m
+          expr: |
+            sum by (pod) (
+              rate(container_cpu_usage_seconds_total{namespace="taskboard", container!="", image!=""}[5m])
+            )
+        - record: taskboard:container_memory_usage_ratio
+          expr: |
+            sum by (pod) (
+              container_memory_working_set_bytes{namespace="taskboard", container!="", image!=""}
+            )
+            /
+            sum by (pod) (
+              kube_pod_container_resource_limits{namespace="taskboard", resource="memory"}
+            )
