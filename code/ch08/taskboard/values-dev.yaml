@@ -1,0 +1,12 @@
+# Development environment overrides.
+replicaCount: 1
+image:
+  tag: "1.0.0"
+config:
+  logLevel: debug
+  httpTimeoutSeconds: 30
+  maxConnections: 20
+postgresql:
+  storageSize: 5Gi
+redis:
+  storageSize: 2Gi
