@@ -1,0 +1,18 @@
+# kagent Helm values：工具服务器收窄配置（生产必设）。
+# 两个开关必须同时打开，缺一个都不完整：
+# --read-only 让写操作工具根本不注册；rbac.readOnly 把服务账号从集群管理员降到只读。
+# allowSecrets 为 false 时，只读模式下也不能读 Secret。
+kagent-tools:
+  tools:
+    enabledTools:
+      # 只启用 Kubernetes 与 Prometheus 的只读工具，其他提供方不启用。
+      - k8s
+      - prometheus
+    args:
+      # 停止写操作工具的注册。
+      - "--read-only"
+  rbac:
+    # 服务账号权限降到 get/list/watch。
+    readOnly: true
+    # 只读模式下也不读 Secret。
+    allowSecrets: false
