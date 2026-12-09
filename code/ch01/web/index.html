@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>taskboard</title>
+  <style>
+    body { font-family: sans-serif; max-width: 640px; margin: 2rem auto; }
+    li { margin: 0.25rem 0; }
+  </style>
+</head>
+<body>
+  <h1>taskboard</h1>
+  <form id="form">
+    <input id="title" placeholder="新任务标题" required>
+    <button type="submit">创建</button>
+  </form>
+  <ul id="tasks"></ul>
+  <p id="stats"></p>
+  <script>
+    async function refresh() {
+      const res = await fetch('/api/tasks');
+      const tasks = await res.json();
+      document.getElementById('tasks').innerHTML =
+        tasks.map(t => `<li>${t.id}. ${t.title} (${t.status})</li>`).join('');
+      const stats = await (await fetch('/api/stats')).json();
+      document.getElementById('stats').textContent =
+        stats.visits === null ? '访问统计：缓存不可用' : `访问统计：${stats.visits}`;
+    }
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value;
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      document.getElementById('title').value = '';
+      refresh();
+    });
+    refresh();
+  </script>
+</body>
+</html>
