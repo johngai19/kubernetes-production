@@ -1,0 +1,23 @@
+# Falco 运行时检测规则
+# 部署方式：Falco 的规则文件由 Helm 值或者 ConfigMap 提供。
+- rule: Shell spawned in container
+  desc: 容器内启动了交互式 shell
+  condition: >
+    spawned_process and container
+    and shell_procs
+    and not falco_exceptions
+  output: >
+    容器内启动 shell
+    (user=%user.name container=%container.name image=%container.image
+    shell=%proc.name parent=%proc.pname cmdline=%proc.cmdline)
+  priority: WARNING
+- rule: Read sensitive file
+  desc: 容器读取了敏感文件
+  condition: >
+    open_read and container
+    and sensitive_files
+  output: >
+    容器读取敏感文件
+    (user=%user.name container=%container.name image=%container.image
+    file=%fd.name)
+  priority: WARNING
