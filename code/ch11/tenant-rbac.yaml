@@ -1,0 +1,70 @@
+# taskboard 租户权限清单
+# 用途：开发者在 taskboard 命名空间内读写 Pod、Service、Deployment、ConfigMap，
+#       Secret 只有查看权限，没有修改与删除权限。
+# 提交：kubectl apply -f tenant-rbac.yaml
+# 验证：kubectl auth can-i delete pods -n taskboard --as=dev-zhang
+#       kubectl auth can-i --list -n taskboard --as=dev-zhang
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: taskboard-developer
+  namespace: taskboard
+  labels:
+    app: taskboard
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: taskboard-developer-binding
+  namespace: taskboard
+  labels:
+    app: taskboard
+subjects:
+  - kind: User
+    name: dev-zhang
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: taskboard-developer
+  apiGroup: rbac.authorization.k8s.io
+---
+# 默认拒绝的 NetworkPolicy：命名空间内全部 Pod 的入站与出站流量默认拒绝，
+# 放行规则另行配置，策略生效依赖 Cilium 1.20.5 这类支持 NetworkPolicy 的 CNI。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: taskboard-default-deny
+  namespace: taskboard
+  labels:
+    app: taskboard
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# 放行同命名空间流量的 NetworkPolicy：同一命名空间的 Pod 可以互相访问。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: taskboard-allow-same-namespace
+  namespace: taskboard
+  labels:
+    app: taskboard
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
