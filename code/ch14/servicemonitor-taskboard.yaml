@@ -1,0 +1,62 @@
+# taskboard API 服务的抓取声明
+# 部署：kubectl apply -f servicemonitor-taskboard.yaml
+# 配套章节：第 14 章 指标与仪表盘
+# 注意：release 标签要与 kube-prometheus-stack 的选择器对上，否则 Prometheus 发现不了。
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: taskboard-api
+  namespace: taskboard
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: taskboard-api
+  namespaceSelector:
+    matchNames:
+      - taskboard
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+      honorLabels: true
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: taskboard-frontend
+  namespace: taskboard
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: taskboard-frontend
+  namespaceSelector:
+    matchNames:
+      - taskboard
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+      honorLabels: true
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: taskboard-postgres
+  namespace: taskboard
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: postgres
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
