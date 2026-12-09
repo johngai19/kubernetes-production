@@ -1,0 +1,20 @@
+# 升级检查清单：升级前与升级后的确认项
+# 使用方式：升级时对照清单逐项确认，确认结果写进运维记录。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: upgrade-checklist
+  namespace: kube-system
+data:
+  pre-upgrade: |
+    - etcd 备份完成并验证
+    - 插件兼容性确认
+    - 节点资源余量确认
+    - 回滚方案确认
+    - 业务方通知完成
+  post-upgrade: |
+    - 节点版本全部为目标版本
+    - 控制面 Pod 全部 Running
+    - 业务 Pod 全部 Running
+    - 业务接口健康检查通过
+    - 监控告警无新增异常
