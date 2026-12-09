@@ -1,0 +1,30 @@
+# Tempo 追踪后端 Helm values
+# 安装：helm install tempo grafana/tempo -n observability -f tempo-values.yaml
+# 配套章节：第 15 章 追踪与性能分析
+# 注意：Tempo 的版本号不在本书版本锁定表内，部署前按上游发布页复核；
+# 演示环境用本地文件存储，生产环境换对象存储后端。
+tempo:
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 20Gi
+  retention: 168h
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  metricsGenerator:
+    enabled: true
+    remoteWriteUrl: http://prometheus.observability.svc.cluster.local:9090/api/v1/write
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+  serviceMonitor:
+    enabled: true
