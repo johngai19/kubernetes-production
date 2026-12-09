@@ -1,0 +1,21 @@
+# taskboard-ops 的 Harness：内置 Go 引擎，工作负载镜像摘要钉死，调度到默认 WorkerPool。
+# 应用顺序：WorkerPool（安装自带 kagent-default）-> Harness -> AgentTemplate -> Agent。
+# 应用方式：kubectl apply -f harness.yaml -n kagent
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: taskboard-ops-harness
+  namespace: kagent
+spec:
+  # 内置 Go 引擎。
+  kagent: {}
+  workload:
+    # 镜像地址必须带摘要，只写标签的镜像会被拒绝。
+    image: ghcr.io/kagent-dev/kagent/golang-adk@sha256:f62e9f2820d3325ca147a5d39802dc3e9c914bee97b3e021bd38f6f5df10e3bf
+  substrate:
+    workerPoolRef:
+      # 引用安装时自带的默认 WorkerPool，不存在时 Agent 的 ResolvedRefs 条件报 WorkerPoolNotFound。
+      name: kagent-default
+    snapshotPolicy:
+      # 快照存放的对象存储地址，桶要提前建好，访问凭证配好。
+      location: s3://ate-snapshots/kagent/
