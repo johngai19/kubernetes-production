@@ -1,0 +1,12 @@
+# PodDisruptionBudget: at least 2 API Pods stay available
+# during voluntary disruptions such as node drains.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: taskboard-api-pdb
+  namespace: taskboard
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: taskboard-api
