@@ -1,0 +1,22 @@
+# Structured configuration file mounted at /etc/taskboard/config.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskboard-app-config
+  namespace: taskboard
+data:
+  config.yaml: |
+    server:
+      port: 8080
+      timeoutSeconds: 30
+    database:
+      host: postgres
+      port: 5432
+      name: taskboard
+      maxConnections: 20
+    redis:
+      host: redis
+      port: 6379
+    logging:
+      level: info
+      format: json
