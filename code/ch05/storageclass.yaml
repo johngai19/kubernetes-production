@@ -1,0 +1,14 @@
+# StorageClass for taskboard data volumes.
+# Provisioner name depends on the cluster CSI driver; replace
+# csi.example.com with the driver installed in the target cluster.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: fast-ssd
+provisioner: csi.example.com
+parameters:
+  type: ssd
+  iops: "3000"
+reclaimPolicy: Retain
+allowVolumeExpansion: true
+volumeBindingMode: WaitForFirstConsumer
