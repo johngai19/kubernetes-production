@@ -1,0 +1,69 @@
+# taskboard 症状告警规则
+# 部署：kubectl apply -f alert-rules-taskboard.yaml
+# 配套章节：第 16 章 告警与 SLO
+# 分级按用户影响定：症状告警 critical，原因告警 warning 或 info。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: taskboard-symptom-alerts
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: taskboard-symptom-alerts
+      interval: 1m
+      rules:
+        - alert: TaskboardApiErrorRateHigh
+          expr: |
+            sum by (service) (
+              rate(taskboard_http_requests_total{namespace="taskboard", status=~"5.."}[5m])
+            )
+            /
+            sum by (service) (
+              rate(taskboard_http_requests_total{namespace="taskboard"}[5m])
+            ) > 0.01
+          for: 5m
+          labels:
+            severity: warning
+            service: taskboard-api
+          annotations:
+            summary: "taskboard-api 的 5xx 错误率超过 1%"
+            description: "过去 5 分钟 5xx 错误率 {{ $value | humanizePercentage }}，超过 1% 的阈值"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/api-errors.md"
+            dashboard: "https://grafana.example.com/d/taskboard/taskboard"
+        - alert: TaskboardApiLatencyHigh
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(taskboard_http_request_duration_seconds_bucket{namespace="taskboard"}[5m]))
+            ) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+            service: taskboard-api
+          annotations:
+            summary: "taskboard-api 的 P95 延迟超过 500 毫秒"
+            description: "过去 5 分钟 P95 延迟 {{ $value | humanizeDuration }}，超过 500 毫秒的阈值"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/api-latency.md"
+        - alert: TaskboardApiDown
+          expr: |
+            sum by (service) (up{job="taskboard-api", namespace="taskboard"}) == 0
+          for: 1m
+          labels:
+            severity: critical
+            service: taskboard-api
+          annotations:
+            summary: "taskboard-api 的抓取目标全部失联"
+            description: "Prometheus 连续 1 分钟抓不到 taskboard-api 的指标端点"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/api-down.md"
+        - alert: TaskboardDatabaseDown
+          expr: |
+            sum by (service) (up{job="taskboard-postgres", namespace="taskboard"}) == 0
+          for: 1m
+          labels:
+            severity: critical
+            service: postgres
+          annotations:
+            summary: "taskboard 数据库的抓取目标失联"
+            description: "Prometheus 连续 1 分钟抓不到数据库的指标端点"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/db-down.md"
