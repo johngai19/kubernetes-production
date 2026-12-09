@@ -1,0 +1,12 @@
+# Snapshot of the PostgreSQL data volume.
+# Requires a CSI driver with snapshot support and a VolumeSnapshotClass
+# named fast-ssd-snap. Check with: kubectl get volumesnapshotclass
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: pg-snap-20261210
+  namespace: taskboard
+spec:
+  volumeSnapshotClassName: fast-ssd-snap
+  source:
+    persistentVolumeClaimName: pg-data-postgres-0
