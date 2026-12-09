@@ -1,0 +1,56 @@
+# 定时扩缩容 CronJob：工作日高峰前调高 HPA 的 minReplicas，高峰后调回。
+# 改的是 HPA 的下限，不是 Deployment 的副本数，HPA 的计算逻辑不受破坏。
+# 应用方式：kubectl apply -f cron-scale.yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: taskboard-scale-up-morning
+  namespace: taskboard
+spec:
+  # 工作日 8 点 30 分，高峰来临前半小时把下限抬到 12。
+  schedule: "30 8 * * 1-5"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: taskboard-scaler
+          containers:
+            - name: scaler
+              image: bitnami/kubectl:1.37.4
+              command:
+                - kubectl
+                - patch
+                - hpa
+                - taskboard-api
+                - -n
+                - taskboard
+                - --type=merge
+                - -p={"spec":{"minReplicas":12}}
+          restartPolicy: OnFailure
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: taskboard-scale-down-noon
+  namespace: taskboard
+spec:
+  # 工作日 11 点 30 分，高峰过后把下限调回 3，缩容稳定窗口走完后副本数回落。
+  schedule: "30 11 * * 1-5"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: taskboard-scaler
+          containers:
+            - name: scaler
+              image: bitnami/kubectl:1.37.4
+              command:
+                - kubectl
+                - patch
+                - hpa
+                - taskboard-api
+                - -n
+                - taskboard
+                - --type=merge
+                - -p={"spec":{"minReplicas":3}}
+          restartPolicy: OnFailure
