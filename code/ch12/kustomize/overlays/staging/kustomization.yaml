@@ -1,0 +1,19 @@
+# taskboard 预发布环境 Kustomize 覆盖（Kustomize 5.8.3）
+# 用途：镜像标签 1.4.0-rc.1，副本数 1，命名空间 taskboard-staging。
+# 同步：Application taskboard-staging 的 source.path 指向本目录，
+#       targetRevision 跟踪主分支 main。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: taskboard-staging
+resources:
+  - ../../base
+images:
+  - name: registry.example.com/taskboard/api
+    newTag: 1.4.0-rc.1
+  - name: registry.example.com/taskboard/web
+    newTag: 1.4.0-rc.1
+replicas:
+  - name: taskboard-api
+    count: 1
+  - name: taskboard-web
+    count: 1
