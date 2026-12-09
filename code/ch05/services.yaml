@@ -1,0 +1,27 @@
+# Headless Services for PostgreSQL and Redis.
+# clusterIP: None means DNS returns Pod addresses directly.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: taskboard
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: taskboard
+spec:
+  clusterIP: None
+  selector:
+    app: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
