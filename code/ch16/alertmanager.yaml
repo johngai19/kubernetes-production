@@ -1,0 +1,93 @@
+# Alertmanager 路由、分组、抑制与静默配置
+# 部署：kubectl apply -f alertmanager.yaml
+# 版本：Alertmanager 随 kube-prometheus-stack 部署，与 Prometheus 3.16.0 同栈
+# 配套章节：第 16 章 告警与 SLO
+# 注意：webhook 地址是演示用的网关占位，生产环境换成真实的电话网关与群网关。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: observability
+data:
+  alertmanager.yml: |
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: team-chat
+      group_by: ["alertname", "service"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        - matchers:
+            - severity="critical"
+          receiver: oncall-phone
+          group_wait: 10s
+          repeat_interval: 30m
+          continue: true
+        - matchers:
+            - severity="warning"
+          receiver: team-chat
+          group_wait: 30s
+          repeat_interval: 4h
+        - matchers:
+            - severity="info"
+          receiver: ticket-system
+          group_wait: 1m
+          repeat_interval: 24h
+    receivers:
+      - name: oncall-phone
+        webhook_configs:
+          - url: http://pagerduty-gateway.observability.svc.cluster.local:8080/trigger
+            send_resolved: true
+      - name: team-chat
+        webhook_configs:
+          - url: http://chat-gateway.observability.svc.cluster.local:8080/notify
+            send_resolved: true
+      - name: ticket-system
+        webhook_configs:
+          - url: http://ticket-gateway.observability.svc.cluster.local:8080/create
+            send_resolved: false
+    inhibit_rules:
+      - source_matchers:
+          - severity="critical"
+          - alertname="TaskboardDatabaseDown"
+        target_matchers:
+          - severity="critical"
+        equal: ["service"]
+      - source_matchers:
+          - severity="critical"
+          - alertname="TaskboardApiDown"
+        target_matchers:
+          - severity="warning"
+        equal: ["service"]
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: taskboard-routing
+  namespace: observability
+spec:
+  route:
+    receiver: team-chat
+    groupBy: ["alertname", "service"]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+    routes:
+      - matchers:
+          - name: severity
+            value: critical
+        receiver: oncall-phone
+        groupWait: 10s
+        repeatInterval: 30m
+        continue: true
+  receivers:
+    - name: oncall-phone
+      webhookConfigs:
+        - url: http://pagerduty-gateway.observability.svc.cluster.local:8080/trigger
+          sendResolved: true
+    - name: team-chat
+      webhookConfigs:
+        - url: http://chat-gateway.observability.svc.cluster.local:8080/notify
+          sendResolved: true
