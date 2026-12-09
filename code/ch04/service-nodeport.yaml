@@ -1,0 +1,16 @@
+# taskboard 前端 NodePort Service：节点地址加 30080 端口对外访问。
+# 用于调试与临时访问，生产对外暴露用 LoadBalancer 或者 Ingress。
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskboard-web-nodeport
+  labels:
+    app: taskboard-web
+spec:
+  type: NodePort
+  selector:
+    app: taskboard-web
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
