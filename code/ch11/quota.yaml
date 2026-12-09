@@ -1,0 +1,47 @@
+# taskboard 生产命名空间资源配额与默认限制清单
+# 用途：限制命名空间的资源总量，给没有写资源的容器补默认值，
+#       单个容器的资源不得超过最大值，不得低于最小值。
+# 提交：kubectl apply -f quota.yaml
+# 查看：kubectl describe quota taskboard-quota -n taskboard
+#       kubectl describe limitrange taskboard-limits -n taskboard
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: taskboard-quota
+  namespace: taskboard
+  labels:
+    app: taskboard
+spec:
+  hard:
+    requests.cpu: "10"
+    requests.memory: 20Gi
+    limits.cpu: "20"
+    limits.memory: 40Gi
+    pods: "50"
+    services: "20"
+    configmaps: "30"
+    secrets: "30"
+    persistentvolumeclaims: "10"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: taskboard-limits
+  namespace: taskboard
+  labels:
+    app: taskboard
+spec:
+  limits:
+    - default:
+        cpu: "500m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "250m"
+        memory: "256Mi"
+      max:
+        cpu: "2"
+        memory: "4Gi"
+      min:
+        cpu: "100m"
+        memory: "128Mi"
+      type: Container
