@@ -1,0 +1,57 @@
+# Loki 集中日志存储 Helm values
+# 安装：helm install loki grafana/loki -n observability -f loki-values.yaml
+# 版本：Loki 3.7.11（版本锁定-20261210.md 核定版）
+# 配套章节：第 13 章 日志
+# 注意：演示环境用单副本加文件系统后端，生产环境改三副本加对象存储后端。
+loki:
+  auth_enabled: false
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: filesystem
+  compactor:
+    retention_enabled: true
+    retention_delete_delay: 2h
+    retention_delete_worker_count: 150
+
+limits_config:
+  retention_period: 720h
+  max_query_parallelism: 8
+  max_query_length: 720h
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  max_streams_per_user: 10000
+  ingestion_rate_mb: 16
+  ingestion_burst_size_mb: 32
+
+chunk_store_config:
+  max_look_back_period: 720h
+
+table_manager:
+  retention_deletes_enabled: true
+  retention_period: 720h
+
+singleBinary:
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 20Gi
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+
+gateway:
+  enabled: true
+
+monitoring:
+  dashboards:
+    enabled: true
+  rules:
+    enabled: true
+  serviceMonitor:
+    enabled: true
