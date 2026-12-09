@@ -1,0 +1,42 @@
+# taskboard 多环境命名空间清单
+# 用途：创建生产、预发布、开发三个命名空间，标签标明环境与团队，
+#       生产命名空间强制执行 restricted 级别的 Pod 安全标准。
+# 提交：kubectl apply -f namespaces.yaml
+# 查看：kubectl get namespaces -l app=taskboard
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taskboard
+  labels:
+    app: taskboard
+    environment: production
+    team: platform
+    # 生产命名空间强制执行 restricted 级别 Pod 安全标准。
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taskboard-staging
+  labels:
+    app: taskboard
+    environment: staging
+    team: platform
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taskboard-dev
+  labels:
+    app: taskboard
+    environment: dev
+    team: platform
+    # 开发命名空间放宽到 baseline 级别，调试容器需要 root 权限时不受拦截。
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
