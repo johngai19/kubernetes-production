@@ -1,0 +1,25 @@
+# Pyroscope 持续性能分析 Helm values
+# 安装：helm install pyroscope grafana/pyroscope -n observability -f pyroscope-values.yaml
+# 配套章节：第 15 章 追踪与性能分析
+# 注意：Pyroscope 的版本号不在本书版本锁定表内，部署前按上游发布页复核；
+# 采样间隔默认 10 毫秒，CPU 余量小的服务放宽到 20 毫秒。
+pyroscope:
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 20Gi
+  retention: 168h
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+  serviceMonitor:
+    enabled: true
+  config:
+    server:
+      http_listen_port: 4040
+    storage:
+      path: /var/lib/pyroscope
