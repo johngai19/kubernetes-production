@@ -1,0 +1,16 @@
+# RemoteMCPServer 示例：集群外可达的 MCP 工具服务器，actorJwt 身份认证。
+# 1.0 线只接受 RemoteMCPServer，工具服务器必须是 HTTP 端点，协议默认 STREAMABLE_HTTP。
+# actorJwt 由网关为每次调用签发短期令牌，有效期 300-3600 秒，默认 900 秒。
+# 应用方式：kubectl apply -f toolserver.yaml -n kagent
+apiVersion: api.kagent.dev/v1alpha3
+kind: RemoteMCPServer
+metadata:
+  name: agent-mcp-server
+  namespace: kagent
+spec:
+  description: An MCP server that authenticates each Actor.
+  url: https://mcp.example.com/mcp
+  protocol: STREAMABLE_HTTP
+  actorJwt:
+    audiences: [agent-mcp]
+    expirationSeconds: 900
