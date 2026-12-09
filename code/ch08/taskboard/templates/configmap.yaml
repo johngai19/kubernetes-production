@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "taskboard.fullname" . }}-config
+  labels:
+    {{- include "taskboard.labels" . | nindent 4 }}
+data:
+  DATABASE_HOST: {{ include "taskboard.fullname" . }}-postgres
+  DATABASE_PORT: "5432"
+  DATABASE_NAME: "taskboard"
+  REDIS_HOST: {{ include "taskboard.fullname" . }}-redis
+  REDIS_PORT: "6379"
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  HTTP_TIMEOUT_SECONDS: {{ .Values.config.httpTimeoutSeconds | quote }}
+  MAX_CONNECTIONS: {{ .Values.config.maxConnections | quote }}
