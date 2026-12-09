@@ -1,0 +1,22 @@
+# taskboard 演示集群：1 个控制面节点 + 2 个工作节点。
+# k3d 5.9.0 自带的默认 k3s 镜像是 v1.35.5，低于本书基线，
+# 必须显式指定 v1.37.2 的 k3s 镜像。
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: taskboard
+servers: 1
+agents: 2
+image: rancher/k3s:v1.37.2-k3s1
+ports:
+  # 负载均衡器的 80/443 端口映射到宿主机，供后续章节的 Ingress 使用。
+  - port: 8080:80
+    nodeFilters:
+      - loadbalancer
+  - port: 8443:443
+    nodeFilters:
+      - loadbalancer
+options:
+  k3d:
+    wait: true
+    timeout: 120s
