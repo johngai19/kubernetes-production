@@ -1,0 +1,43 @@
+# taskboard 生产环境 Application 清单（Argo CD 3.6.4）
+# 用途：同步 Git 仓库 taskboard/overlays/production 目录的清单到 taskboard 命名空间。
+# 注意：生产环境开启自动同步与自动纠正，关闭自动剪枝，删除资源走人工确认。
+# 注意：Argo CD 3.6.4 含一处破坏性修复，resource.selectors 过滤出的目标资源
+#       不再参与协调，本清单不使用 resource.selectors 字段，同步范围由目录结构界定。
+# 提交：kubectl apply -f application.yaml
+# 查看：argocd app get taskboard-production
+#       kubectl get application -n argocd
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taskboard-production
+  namespace: argocd
+  labels:
+    app: taskboard
+    environment: production
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/johngai19/kubernetes-production.git
+    # 生产环境跟踪固定标签，预发布环境跟踪主分支。
+    targetRevision: v1.4.0
+    path: taskboard/overlays/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: taskboard
+  syncPolicy:
+    automated:
+      # 自动剪枝关闭：Git 仓库删除的资源不自动从集群删除，删除走人工确认。
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+  # 忽略 HPA 管理的副本数字段与系统分配的 ClusterIP，避免漂移检测误报。
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+    - group: ""
+      kind: Service
+      jsonPointers:
+        - /spec/clusterIP
