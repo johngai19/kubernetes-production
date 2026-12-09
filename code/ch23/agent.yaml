@@ -1,0 +1,15 @@
+# taskboard-ops 的 Agent：把 AgentTemplate 与 Harness 配对，两个引用都是必需的。
+# 应用方式：kubectl apply -f agent.yaml -n kagent
+# 检查状态：kubectl get agent taskboard-ops -n kagent -o jsonpath='{.status.conditions}' | jq
+# 四个条件 Accepted、ResolvedRefs、Compatible、Ready 全部为 True 才算就绪。
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: taskboard-ops
+  namespace: kagent
+spec:
+  template:
+    ref:
+      name: taskboard-ops-template
+  harnessRef:
+    name: taskboard-ops-harness
