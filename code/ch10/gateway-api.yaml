@@ -1,0 +1,85 @@
+# taskboard Gateway API 路由清单（Gateway API CRD 1.7.0）
+# 用途：网关监听 443 端口，两个域名分别路由到前端与 API 服务，
+#       API 路由按权重 90 与 10 分流到两个版本的后端 Service。
+# 前置：Gateway API CRD 1.7.0 已安装，本书用 Cilium 1.20.5 的 Gateway API 能力，
+#       taskboard-tls Secret 已存在。
+# 安装 CRD：kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+# 提交：kubectl apply -f gateway-api.yaml
+# 查看：kubectl get gateway -n taskboard
+#       kubectl get httproute -n taskboard
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: taskboard-gateway
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: gateway
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: https
+      port: 443
+      protocol: HTTPS
+      hostname: taskboard.example.com
+      tls:
+        certificateRefs:
+          - name: taskboard-tls
+    - name: https-api
+      port: 443
+      protocol: HTTPS
+      hostname: api.example.com
+      tls:
+        certificateRefs:
+          - name: taskboard-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: taskboard-web-route
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: route
+spec:
+  parentRefs:
+    - name: taskboard-gateway
+      sectionName: https
+  hostnames:
+    - taskboard.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: taskboard-web
+          port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: taskboard-api-route
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: route
+spec:
+  parentRefs:
+    - name: taskboard-gateway
+      sectionName: https-api
+  hostnames:
+    - api.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /api
+      # 金丝雀分流：90% 流量到 v1，10% 到 v2，观察无异常后逐步上调 v2 权重。
+      backendRefs:
+        - name: taskboard-api-v1
+          port: 8080
+          weight: 90
+        - name: taskboard-api-v2
+          port: 8080
+          weight: 10
