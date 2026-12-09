@@ -1,0 +1,26 @@
+# Two containers in one Pod share a directory through an emptyDir volume.
+# The writer container creates a file, the reader container checks it.
+# Deleting the Pod deletes the directory; the file does not survive.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared-volume-demo
+  namespace: taskboard
+spec:
+  restartPolicy: Never
+  containers:
+    - name: writer
+      image: busybox:1.36
+      command: ["/bin/sh", "-c", "echo written-by-writer > /shared/manifest.txt && sleep 3600"]
+      volumeMounts:
+        - name: shared
+          mountPath: /shared
+    - name: reader
+      image: busybox:1.36
+      command: ["/bin/sh", "-c", "sleep 5 && cat /shared/manifest.txt && sleep 3600"]
+      volumeMounts:
+        - name: shared
+          mountPath: /shared
+  volumes:
+    - name: shared
+      emptyDir: {}
