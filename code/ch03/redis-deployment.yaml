@@ -1,0 +1,47 @@
+# taskboard Redis：缓存数据可以丢弃，用 Deployment 部署，1 个副本。
+# 数据存在内存里，Pod 重建之后缓存清空，应用重新填充。
+# 数据卷用 emptyDir，Pod 删除之后数据随之删除。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard-redis
+  labels:
+    app: taskboard-redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: taskboard-redis
+  template:
+    metadata:
+      labels:
+        app: taskboard-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+      volumes:
+        - name: redis-data
+          emptyDir: {}
