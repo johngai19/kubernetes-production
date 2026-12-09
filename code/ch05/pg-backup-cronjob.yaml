@@ -1,0 +1,46 @@
+# Daily pg_dump backup, 02:00 every day.
+# The dump file lands on the backup volume; a separate sync step
+# copies it to object storage outside the cluster.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pg-backup
+  namespace: taskboard
+spec:
+  schedule: "0 2 * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: pg-dump
+              image: postgres:16
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  export PGPASSWORD="$POSTGRES_PASSWORD"
+                  pg_dump -h postgres -U "$POSTGRES_USER" -d taskboard                     > /backup/taskboard-$(date +%Y%m%d%H%M).sql
+                  ls -lh /backup/
+              env:
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: pg-credentials
+                      key: username
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: pg-credentials
+                      key: password
+              volumeMounts:
+                - name: backup-data
+                  mountPath: /backup
+          volumes:
+            - name: backup-data
+              persistentVolumeClaim:
+                claimName: pg-backup-data
