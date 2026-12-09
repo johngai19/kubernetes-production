@@ -1,0 +1,52 @@
+# taskboard Ingress 旧版对照清单（已冻结的旧版写法，仅供对照旧项目）
+# 用途：前端走根路径，API 走 /api 路径，共用一个域名，TLS 证书自动签发。
+# 注意：Ingress API 已冻结，NGINX Ingress Controller 已经退役，新项目用 Gateway API，
+#       不要再按这份清单新建入口。这份清单只用来对照旧项目的写法。
+# 前置（旧版环境）：集群已安装 NGINX Ingress Controller，cert-manager 1.21.3 已安装，
+#       taskboard-tls Secret 由 Certificate 资源自动创建。
+# 提交：kubectl apply -f ingress-legacy.yaml
+# 验证：curl -s -o /dev/null -w "%{http_code}\n" https://taskboard.example.com/
+#       curl -s https://taskboard.example.com/api/tasks
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: taskboard
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: ingress
+  annotations:
+    # 把 /api 后面的部分捕获出来重写，后端收到的路径不带 /api 前缀。
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    # HTTP 请求强制跳转 HTTPS。
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # 请求体上限 10MB，文件上传接口需要更大的值时再调。
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    # 后端读取超时 300 秒，报表导出这类长接口需要放宽。
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - taskboard.example.com
+      secretName: taskboard-tls
+  rules:
+    - host: taskboard.example.com
+      http:
+        paths:
+          # /api 路径写在前面，长度优先匹配。
+          - path: /api(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: taskboard-api
+                port:
+                  number: 8080
+          # 根路径最后兜底，匹配前端页面与静态资源。
+          - path: /(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: taskboard-web
+                port:
+                  number: 80
