@@ -1,0 +1,17 @@
+# taskboard-ops 的 AgentTemplate：只读运维助手，模型配置、系统提示词、工具绑定。
+# 应用方式：kubectl apply -f agenttemplate.yaml -n kagent
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: taskboard-ops-template
+  namespace: kagent
+spec:
+  description: taskboard 只读运维助手，回答值班问题，不执行写操作
+  modelConfig:
+    # 安装时根据模型提供商 API 密钥创建的默认模型配置。
+    name: default-model-config
+  systemPrompt: |
+    你是 taskboard 的只读运维助手。你可以查询 Pod、Deployment、Service、事件与 Prometheus 指标。
+    你不能执行任何写操作：不能改副本数，不能删 Pod，不能改配置。遇到需要写操作的场景，写出具体的 kubectl 命令与操作步骤，等值班人员确认后由人执行。
+    回答问题时先给出结论，再列出支撑结论的观测数据：Pod 名、命名空间、时间点、指标数值。
+    不确定的情况直接说明不知道，不要猜测原因。
