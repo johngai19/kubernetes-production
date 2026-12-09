@@ -1,0 +1,27 @@
+# taskboard 生产环境 Kustomize 覆盖（Kustomize 5.8.3）
+# 用途：镜像标签 1.4.0，副本数 3，API 容器 CPU 请求 500m。
+# 构建：kustomize build taskboard/overlays/production
+# 同步：Application taskboard-production 的 source.path 指向本目录。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: taskboard
+resources:
+  - ../../base
+images:
+  - name: registry.example.com/taskboard/api
+    newTag: 1.4.0
+  - name: registry.example.com/taskboard/web
+    newTag: 1.4.0
+replicas:
+  - name: taskboard-api
+    count: 3
+  - name: taskboard-web
+    count: 3
+patches:
+  - target:
+      kind: Deployment
+      name: taskboard-api
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: "500m"
