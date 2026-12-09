@@ -1,0 +1,61 @@
+# taskboard 历史数据回填 Indexed Job
+# 用途：把旧系统的任务记录按分片回填到新系统，共 8 个分片，并行度 4。
+# 提交：kubectl apply -f job-parallel.yaml
+# 查看：kubectl get pods -n taskboard -l component=backfill
+# 注意：每个 Pod 通过 JOB_COMPLETION_INDEX 拿到自己的分片编号，
+#       只处理自己负责的数据范围，失败时只重试该分片。
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: taskboard-backfill
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: backfill
+    task-type: backfill
+spec:
+  # Indexed 模式：每个 Pod 分配一个从 0 开始的索引。
+  completionMode: Indexed
+  # 8 个分片全部成功，Job 才完成。
+  completions: 8
+  # 同时运行 4 个 Pod。
+  parallelism: 4
+  backoffLimit: 2
+  activeDeadlineSeconds: 1800
+  ttlSecondsAfterFinished: 7200
+  template:
+    metadata:
+      labels:
+        app: taskboard
+        component: backfill
+        task-type: backfill
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backfill
+          image: registry.example.com/taskboard/backfill:1.4.0
+          imagePullPolicy: IfNotPresent
+          command: ["./backfill"]
+          args:
+            - "--shard-index"
+            - "$(JOB_COMPLETION_INDEX)"
+            - "--shard-count"
+            - "8"
+          env:
+            # Downward API 把分片索引注入环境变量。
+            - name: JOB_COMPLETION_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['batch.kubernetes.io/job-completion-index']
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: taskboard-db
+                  key: url
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
