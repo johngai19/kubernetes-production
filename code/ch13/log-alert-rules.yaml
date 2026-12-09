@@ -1,0 +1,54 @@
+# Loki ruler 日志告警规则
+# 部署：kubectl apply -f log-alert-rules.yaml
+# 配套章节：第 13 章 日志；路由与值班见第 16 章。
+# 注意：规则由 Loki 的 ruler 评估，触发的告警发往 Alertmanager。
+apiVersion: monitoring.grafana.com/v1alpha1
+kind: GrafanaRule
+metadata:
+  name: taskboard-log-alerts
+  namespace: observability
+spec:
+  groups:
+    - name: taskboard-log-alerts
+      interval: 1m
+      rules:
+        - alert: TaskboardApiErrorRateHigh
+          expr: |
+            sum by (app) (
+              rate({namespace="taskboard", app="taskboard-api"} |= "error" [5m])
+            )
+            /
+            sum by (app) (
+              rate({namespace="taskboard", app="taskboard-api"} [5m])
+            ) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+            service: taskboard-api
+          annotations:
+            summary: "taskboard-api 的 error 日志占比超过 5%"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/api-errors.md"
+        - alert: TaskboardDatabaseConnectionFailed
+          expr: |
+            sum by (app) (
+              rate({namespace="taskboard", app="taskboard-api"} |= "connection refused" [1m])
+            ) > 0
+          for: 1m
+          labels:
+            severity: critical
+            service: taskboard-api
+          annotations:
+            summary: "taskboard-api 连不上数据库"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/db-connection.md"
+    - name: taskboard-log-recording
+      interval: 5m
+      rules:
+        - record: taskboard:api_error_rate_5m
+          expr: |
+            sum by (app) (
+              rate({namespace="taskboard", app="taskboard-api"} |= "error" [5m])
+            )
+            /
+            sum by (app) (
+              rate({namespace="taskboard", app="taskboard-api"} [5m])
+            )
