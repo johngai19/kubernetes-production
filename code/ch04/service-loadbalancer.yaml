@@ -1,0 +1,15 @@
+# taskboard 前端 LoadBalancer Service：k3d 内置 serviceLB 提供负载均衡器，
+# 宿主机访问 8080 端口到达前端 Pod。生产环境换云厂商负载均衡器。
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskboard-web-lb
+  labels:
+    app: taskboard-web
+spec:
+  type: LoadBalancer
+  selector:
+    app: taskboard-web
+  ports:
+    - port: 80
+      targetPort: 80
