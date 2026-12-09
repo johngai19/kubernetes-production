@@ -1,0 +1,36 @@
+# Argo CD ApplicationSet：同一应用向主备两个集群发布。
+# Argo CD 版本以版本锁定表为准：3.6.4，两个集群装同一版本。
+# 应用方式：kubectl apply -f applicationset.yaml -n argocd
+# 集群注册：备用集群的 kubeconfig 以 Secret 形式存在 Argo CD 命名空间，
+# 集群需带 taskboard=true 标签，ApplicationSet 的 clusters 生成器按标签选中。
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: taskboard
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            taskboard: "true"
+  template:
+    metadata:
+      name: "taskboard-{{name}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/johngai19/kubernetes-production
+        targetRevision: main
+        path: helm/taskboard
+        helm:
+          values: |
+            replicaCount: 3
+            clusterName: "{{name}}"
+      destination:
+        server: "{{server}}"
+        namespace: taskboard
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
