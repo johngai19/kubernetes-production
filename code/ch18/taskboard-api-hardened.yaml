@@ -1,0 +1,88 @@
+# 加固后的 taskboard API 服务 Deployment
+# 提交方式：kubectl apply -f taskboard-api-hardened.yaml
+# 命名空间需要打上 pod-security.kubernetes.io/enforce=restricted 标签。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard-api
+  namespace: taskboard
+  labels:
+    app.kubernetes.io/name: taskboard
+    app.kubernetes.io/component: api
+    app.kubernetes.io/version: 1.4.0
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: taskboard
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: taskboard
+        app.kubernetes.io/component: api
+        app.kubernetes.io/version: 1.4.0
+      annotations:
+        container.apparmor.security.beta.kubernetes.io/api: localhost/taskboard-api
+    spec:
+      serviceAccountName: taskboard-api
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: registry.example.com/taskboard/api@sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 10001
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: TASKBOARD_DB_HOST
+              value: taskboard-postgres.taskboard.svc.cluster.local
+            - name: TASKBOARD_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: taskboard-db-credentials
+                  key: password
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/taskboard
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir:
+            sizeLimit: 256Mi
