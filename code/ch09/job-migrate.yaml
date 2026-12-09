@@ -1,0 +1,52 @@
+# taskboard 数据迁移 Job
+# 用途：执行一次性的数据库表结构迁移，迁移脚本跑完即退出。
+# 提交：kubectl apply -f job-migrate.yaml
+# 查看：kubectl get jobs -n taskboard
+#       kubectl logs -n taskboard -l component=migrate
+# 注意：迁移脚本要求幂等，重复执行同一版本迁移不会报错。
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: taskboard-migrate
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: migrate
+    task-type: migrate
+  annotations:
+    taskboard.example.com/owner: "platform-team"
+    taskboard.example.com/runbook: "https://runbook.example.com/taskboard/migrate"
+spec:
+  # 最多失败 3 次，超过后 Job 进入 Failed 状态，不再重试。
+  backoffLimit: 3
+  # 从启动开始算起最长存活 600 秒，超时后 Job 控制器终止 Pod。
+  activeDeadlineSeconds: 600
+  # 完成或失败 3600 秒后自动删除 Job 及其 Pod。
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: taskboard
+        component: migrate
+        task-type: migrate
+    spec:
+      # Never：容器退出后不重启，失败时由 Job 控制器创建新 Pod。
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: registry.example.com/taskboard/migrate:1.4.0
+          imagePullPolicy: IfNotPresent
+          command: ["./migrate", "up"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: taskboard-db
+                  key: url
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
