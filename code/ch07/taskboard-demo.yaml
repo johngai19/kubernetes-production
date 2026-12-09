@@ -1,0 +1,74 @@
+# taskboard 最小贯穿案例（book9 演示用，2026-12-10 实测）
+# Deployment + Service + Ingress；镜像与版本按版本锁定-20261210.md
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskboard-html
+  namespace: taskboard
+data:
+  index.html: |
+    <!doctype html>
+    <html lang="zh-CN"><head><meta charset="utf-8"><title>taskboard</title></head>
+    <body><h1>taskboard demo</h1><p>board: inbox | version: 1.28</p></body></html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard
+  namespace: taskboard
+  labels:
+    app: taskboard
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskboard
+  template:
+    metadata:
+      labels:
+        app: taskboard
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28-alpine
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: html
+          configMap:
+            name: taskboard-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskboard
+  namespace: taskboard
+spec:
+  type: ClusterIP
+  selector:
+    app: taskboard
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: taskboard
+  namespace: taskboard
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: taskboard.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: taskboard
+                port:
+                  number: 80
