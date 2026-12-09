@@ -1,0 +1,21 @@
+# 冒烟测试 Pod：验证集群能调度容器、分配地址、响应请求。
+# 测试通过之后删除，不留存。
+apiVersion: v1
+kind: Pod
+metadata:
+  name: smoke-test
+  labels:
+    app: smoke-test
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.27
+      ports:
+        - containerPort: 80
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 250m
+          memory: 256Mi
