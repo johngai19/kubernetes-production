@@ -1,0 +1,26 @@
+# Velero Helm values：对象存储位置与凭证引用。
+# 桶名、区域与凭证 Secret 名按实际部署替换，凭证不写明文。
+configuration:
+  backupStorageLocation:
+    - name: default
+      # 对象存储提供商：aws 为 S3 兼容接口，其他厂商按 Velero 文档里的 provider 名填写。
+      provider: aws
+      bucket: taskboard-velero-backups
+      config:
+        region: ap-east-1
+        s3ForcePathStyle: "false"
+  volumeSnapshotLocation:
+    - name: default
+      provider: aws
+      config:
+        region: ap-east-1
+# 凭证以 Secret 形式挂载，Secret 由部署流程创建，不写进 Git。
+credentials:
+  useSecret: true
+  existingSecret: velero-credentials
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.12.0
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
