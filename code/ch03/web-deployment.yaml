@@ -1,0 +1,42 @@
+# taskboard 前端：无状态 Deployment，2 个副本。
+# Nginx 承载静态页面，反向代理目标是应用服务的 Service 名 taskboard-api。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard-web
+  labels:
+    app: taskboard-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskboard-web
+  template:
+    metadata:
+      labels:
+        app: taskboard-web
+    spec:
+      containers:
+        - name: web
+          image: taskboard-web:0.1.0
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
