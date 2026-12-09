@@ -1,0 +1,15 @@
+# etcd 静态加密配置
+# 使用方式：API server 启动参数 --encryption-provider-config 指向本文件。
+# 密钥是 32 字节的随机值，base64 编码后写入。
+# 密钥文件权限设为仅 API server 进程可读，备份与集群备份分开保存。
+apiVersion: apiserver.config.k8s.io/v1
+kind: EncryptionConfiguration
+resources:
+  - resources:
+      - secrets
+    providers:
+      - aescbc:
+          keys:
+            - name: key1
+              secret: c2VjcmV0LWtleS0zMi1ieXRlcy1sb25nLWtleQ==
+      - identity: {}
