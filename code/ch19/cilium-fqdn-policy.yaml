@@ -1,0 +1,37 @@
+# Cilium 域名出口策略与出口网关
+# 提交方式：kubectl apply -f cilium-fqdn-policy.yaml
+# 标准 NetworkPolicy 不支持域名，地址经常变化的外部服务用本策略。
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: taskboard-api-fqdn-egress
+  namespace: taskboard
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: api
+  egress:
+    - toFQDNs:
+        - matchName: api.example.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumEgressGatewayPolicy
+metadata:
+  name: taskboard-egress-gateway
+spec:
+  selectors:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/component: api
+  destinationCIDRs:
+    - 203.0.113.0/24
+  egressGateway:
+    nodeSelector:
+      matchLabels:
+        egress-gateway: "true"
+    egressIP: 192.0.2.10
