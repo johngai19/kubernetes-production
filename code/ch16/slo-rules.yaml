@@ -1,0 +1,89 @@
+# taskboard SLO 错误预算燃尽率规则
+# 部署：kubectl apply -f slo-rules.yaml
+# 配套章节：第 16 章 告警与 SLO
+# SLO：成功请求比例 99.9%，测量窗口 30 天，错误预算 0.1%，合 43.2 分钟。
+# 燃尽率 = 实际错误率 / 预算错误率；快烧阈值 14.4，慢烧阈值 6。
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: taskboard-slo
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: taskboard-slo
+      interval: 1m
+      rules:
+        - record: taskboard:slo_error_ratio_30d
+          expr: |
+            sum by (service) (
+              rate(taskboard_http_requests_total{namespace="taskboard", status=~"5.."}[30d])
+            )
+            /
+            sum by (service) (
+              rate(taskboard_http_requests_total{namespace="taskboard"}[30d])
+            )
+        - record: taskboard:slo_error_budget_remaining
+          expr: |
+            1 - (
+              taskboard:slo_error_ratio_30d / 0.001
+            )
+        - alert: TaskboardSloFastBurn
+          expr: |
+            (
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard", status=~"5.."}[1h])
+              )
+              /
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard"}[1h])
+              )
+            ) / 0.001 > 14.4
+            and
+            (
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard", status=~"5.."}[5m])
+              )
+              /
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard"}[5m])
+              )
+            ) / 0.001 > 14.4
+          for: 5m
+          labels:
+            severity: critical
+            service: taskboard-api
+          annotations:
+            summary: "taskboard-api 的错误预算在快速燃烧"
+            description: "1 小时与 5 分钟窗口的燃尽率都超过 14.4，预算按这个速度 2 天内烧完"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/slo-burn.md"
+        - alert: TaskboardSloSlowBurn
+          expr: |
+            (
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard", status=~"5.."}[6h])
+              )
+              /
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard"}[6h])
+              )
+            ) / 0.001 > 6
+            and
+            (
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard", status=~"5.."}[30m])
+              )
+              /
+              sum by (service) (
+                rate(taskboard_http_requests_total{namespace="taskboard"}[30m])
+              )
+            ) / 0.001 > 6
+          for: 15m
+          labels:
+            severity: warning
+            service: taskboard-api
+          annotations:
+            summary: "taskboard-api 的错误预算在缓慢燃烧"
+            description: "6 小时与 30 分钟窗口的燃尽率都超过 6，预算按这个速度 5 天内烧完"
+            runbook: "https://github.com/johngai19/kubernetes-production/blob/main/docs/runbooks/slo-burn.md"
