@@ -1,0 +1,78 @@
+# taskboard 每日报表 CronJob
+# 用途：每天凌晨 2 点 30 分（香港时间）生成前一天的运营报表，写入对象存储。
+# 提交：kubectl apply -f cronjob-report.yaml
+# 手动触发：kubectl create job taskboard-report-manual --from=cronjob/taskboard-daily-report -n taskboard
+# 暂停：kubectl patch cronjob taskboard-daily-report -n taskboard -p '{"spec":{"suspend":true}}'
+# 恢复：kubectl patch cronjob taskboard-daily-report -n taskboard -p '{"spec":{"suspend":false}}'
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: taskboard-daily-report
+  namespace: taskboard
+  labels:
+    app: taskboard
+    component: report
+    task-type: report
+spec:
+  # 每天 2:30 执行，分、时、日、月、星期。
+  schedule: "30 2 * * *"
+  # 按香港时间解释时间表，不依赖节点系统时区。
+  timeZone: "Asia/Hong_Kong"
+  # 上一次未跑完时跳过本次，不并发执行，避免覆盖同一份报表文件。
+  concurrencyPolicy: Forbid
+  # 错过执行时间 300 秒后不再补跑。
+  startingDeadlineSeconds: 300
+  # 成功与失败的 Job 各保留最近 3 条历史记录。
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1200
+      ttlSecondsAfterFinished: 86400
+      # 退出码 42 表示无需执行，不计入失败；退出码 13 表示数据错误，立即失败。
+      podFailurePolicy:
+        rules:
+          - action: Ignore
+            onExitCodes:
+              containerName: report
+              operator: In
+              values: [42]
+          - action: FailJob
+            onExitCodes:
+              containerName: report
+              operator: In
+              values: [13]
+      template:
+        metadata:
+          labels:
+            app: taskboard
+            component: report
+            task-type: report
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: report
+              image: registry.example.com/taskboard/report:1.4.0
+              imagePullPolicy: IfNotPresent
+              command: ["./report", "daily"]
+              env:
+                - name: REPORT_DATE
+                  value: "yesterday"
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: taskboard-db
+                      key: url
+                - name: OBJECT_STORAGE_BUCKET
+                  valueFrom:
+                    configMapKeyRef:
+                      name: taskboard-report-config
+                      key: bucket
+              resources:
+                requests:
+                  cpu: "250m"
+                  memory: "256Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "512Mi"
