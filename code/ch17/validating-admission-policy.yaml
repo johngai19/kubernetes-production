@@ -1,0 +1,93 @@
+# ValidatingAdmissionPolicy：镜像仓库来源、资源配额与命名空间保护
+# 提交方式：kubectl apply -f validating-admission-policy.yaml
+# 新策略上线时先把 validationActions 改为 Warn，观察无误后再改为 Deny。
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: taskboard-allowed-registries
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+        operations: ["CREATE", "UPDATE"]
+  validations:
+    - expression: >-
+        object.spec.containers.all(c, c.image.startsWith('registry.example.com/'))
+        && object.spec.initContainers.all(c, c.image.startsWith('registry.example.com/'))
+      message: "镜像必须来自 registry.example.com"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: taskboard-allowed-registries-binding
+spec:
+  policyName: taskboard-allowed-registries
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: taskboard
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: taskboard-require-resources
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+        operations: ["CREATE", "UPDATE"]
+  validations:
+    - expression: >-
+        object.spec.containers.all(c,
+          has(c.resources.requests) && has(c.resources.requests.cpu)
+          && has(c.resources.requests.memory)
+          && has(c.resources.limits) && has(c.resources.limits.cpu)
+          && has(c.resources.limits.memory))
+      message: "容器必须设置 CPU 与内存的 requests 与 limits"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: taskboard-require-resources-binding
+spec:
+  policyName: taskboard-require-resources
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: taskboard
+---
+# 带有 protected 标签的命名空间不能删除。
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: protect-namespaces
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["namespaces"]
+        operations: ["DELETE"]
+  validations:
+    - expression: >-
+        !has(object.metadata.labels) || !has(object.metadata.labels.protected)
+        || object.metadata.labels.protected != 'true'
+      message: "带有 protected 标签的命名空间不能删除"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: protect-namespaces-binding
+spec:
+  policyName: protect-namespaces
+  validationActions: [Deny]
