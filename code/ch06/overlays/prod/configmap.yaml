@@ -1,0 +1,12 @@
+# Production overlay values for the taskboard ConfigMap.
+# Each difference from development has a reason; reasons are in comments.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskboard-config
+  namespace: taskboard
+data:
+  DATABASE_HOST: "postgres-prod"
+  LOG_LEVEL: "warn"            # Less log volume in production.
+  HTTP_TIMEOUT_SECONDS: "10"   # Fail fast instead of letting requests pile up.
+  MAX_CONNECTIONS: "50"        # Higher concurrency in production.
