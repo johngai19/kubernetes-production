@@ -1,0 +1,63 @@
+# taskboard 应用服务：无状态 Deployment，3 个副本。
+# 初始化容器等待 PostgreSQL 就绪，主容器启动之后才开始提供服务。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard-api
+  labels:
+    app: taskboard-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: taskboard-api
+  template:
+    metadata:
+      labels:
+        app: taskboard-api
+    spec:
+      initContainers:
+        # 等待数据库就绪：pg_isready 成功返回才退出，主容器随之启动。
+        # Service 创建之前名字解析失败，初始化容器按重启策略重新执行，
+        # Service 创建之后检查通过，主容器启动。
+        - name: wait-for-postgres
+          image: postgres:16
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -h taskboard-postgres -p 5432 -U taskboard; do
+                echo "waiting for postgres"
+                sleep 2
+              done
+      containers:
+        - name: api
+          image: taskboard-api:0.1.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: postgresql://taskboard:taskboard@taskboard-postgres:5432/taskboard
+            - name: REDIS_URL
+              value: redis://taskboard-redis:6379/0
+          # 就绪探针：数据库连通才接收流量，检查失败只摘掉流量，不重启容器。
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          # 存活探针：进程无响应才重启容器，检查目标是进程本身，不依赖外部组件。
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
