@@ -14,12 +14,12 @@
 ## 版本钉点
 
 - Argo CD 3.6.4，两个集群同一版本
-- Velero 1.19.0，安装时 `--version 1.19.0` 钉死
+- Velero 1.19.0，Helm Chart 12.2.5 安装，Velero 本体版本由 `velero-values.yaml` 的 image 段钉为 v1.19.0
 
 ## 运行顺序
 
 1. 注册备用集群到 Argo CD，集群带 `taskboard=true` 标签
 2. 应用 ApplicationSet：`kubectl apply -f applicationset.yaml -n argocd`
-3. 安装 Velero：`helm install velero vmware-tanzu/velero --version 1.19.0 -n velero --create-namespace -f velero-values.yaml`
+3. 安装 Velero：`helm install velero vmware-tanzu/velero --version 12.2.5 -n velero --create-namespace -f velero-values.yaml`
 4. 应用备份计划：`kubectl apply -f velero-schedule.yaml`
 5. 每日巡检：`./daily-check.sh`
