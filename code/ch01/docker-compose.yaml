@@ -28,13 +28,13 @@ services:
       - taskboard-net
 
   postgres:
-    image: postgres:16
+    image: postgres:18
     environment:
       POSTGRES_USER: taskboard
       POSTGRES_PASSWORD: taskboard
       POSTGRES_DB: taskboard
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U taskboard -d taskboard"]
       interval: 5s
@@ -44,7 +44,7 @@ services:
       - taskboard-net
 
   redis:
-    image: redis:7
+    image: redis:8
     volumes:
       - redis-data:/data
     healthcheck:
