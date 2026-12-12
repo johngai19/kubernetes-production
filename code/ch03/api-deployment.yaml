@@ -21,7 +21,7 @@ spec:
         # Service 创建之前名字解析失败，初始化容器按重启策略重新执行，
         # Service 创建之后检查通过，主容器启动。
         - name: wait-for-postgres
-          image: postgres:16
+          image: postgres:18
           command:
             - sh
             - -c
