@@ -2,7 +2,7 @@
 # 部署：kubectl apply -f fluent-bit.yaml
 # 命名空间：observability
 # 配套章节：第 13 章 日志
-# 镜像说明：fluent-bit:3.2 为上游稳定版标签，不在本书版本锁定表内，部署前按上游发布页复核。
+# 镜像说明：fluent-bit:5.2.1 为上游稳定版标签，不在本书版本锁定表内，部署前按上游发布页复核。
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -118,7 +118,7 @@ spec:
         - operator: Exists
       containers:
         - name: fluent-bit
-          image: cr.fluentbit.io/fluent/fluent-bit:3.2
+          image: cr.fluentbit.io/fluent/fluent-bit:5.2.1
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 2020
