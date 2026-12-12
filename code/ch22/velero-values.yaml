@@ -1,5 +1,8 @@
 # Velero Helm values：对象存储位置与凭证引用。
 # 桶名、区域与凭证 Secret 名按实际部署替换，凭证不写明文。
+image:
+  repository: docker.io/velero/velero
+  tag: v1.19.0
 configuration:
   backupStorageLocation:
     - name: default
@@ -20,7 +23,7 @@ credentials:
   existingSecret: velero-credentials
 initContainers:
   - name: velero-plugin-for-aws
-    image: velero/velero-plugin-for-aws:v1.12.0
+    image: velero/velero-plugin-for-aws:v1.15.0
     volumeMounts:
       - mountPath: /target
         name: plugins
