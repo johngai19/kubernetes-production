@@ -7,6 +7,6 @@ appVersion: "1.0.0"
 kubeVersion: ">=1.37.0"
 dependencies:
   - name: postgresql
-    version: "16.0.0"
+    version: "18.12.33"
     repository: "oci://registry.example.com/charts"
     condition: postgresql.enabled
