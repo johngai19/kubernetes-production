@@ -16,7 +16,7 @@ spec:
           serviceAccountName: taskboard-scaler
           containers:
             - name: scaler
-              image: bitnami/kubectl:1.37.4
+              image: alpine/k8s:1.37.3
               command:
                 - kubectl
                 - patch
@@ -43,7 +43,7 @@ spec:
           serviceAccountName: taskboard-scaler
           containers:
             - name: scaler
-              image: bitnami/kubectl:1.37.4
+              image: alpine/k8s:1.37.3
               command:
                 - kubectl
                 - patch
