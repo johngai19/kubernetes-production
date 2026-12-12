@@ -1,6 +1,6 @@
 # Velero 每日备份计划：每天凌晨两点全量备份 taskboard 命名空间，保留 30 天。
 # Velero 版本以版本锁定表为准：1.19.0。
-# 安装命令：helm install velero vmware-tanzu/velero --version 1.19.0 -n velero --create-namespace -f velero-values.yaml
+# 安装命令：helm install velero vmware-tanzu/velero --version 12.2.5 -n velero --create-namespace -f velero-values.yaml（Chart 12.2.5；Velero 本体 v1.19.0 由 velero-values.yaml 的 image 段钉版）
 # 应用方式：kubectl apply -f velero-schedule.yaml
 apiVersion: velero.io/v1
 kind: Schedule
